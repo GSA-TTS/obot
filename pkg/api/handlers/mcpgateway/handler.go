@@ -642,7 +642,12 @@ func (h *Handler) ensureServerIsDeployed(req api.Context) (mcp.ServerConfig, err
 		return h.ensureSystemServerIsDeployed(req, mcpID)
 	}
 	if system.IsVMCPID(mcpID) || system.IsVMCPInstanceID(mcpID) {
-		return h.mcpSessionManager.ServerConfigForVMCP(req.Context(), mcpID, req.User)
+		config, err := h.mcpSessionManager.ServerConfigForVMCP(req.Context(), mcpID, req.User)
+		if errors.Is(err, mcp.ErrVMCPRequiresConfiguration) {
+			mcpAuthRequiredResponse(req, true).write(req.ResponseWriter, nil)
+			return mcp.ServerConfig{}, errMCPServerRequiresConfiguration
+		}
+		return config, err
 	}
 
 	mcpID, mcpServer, mcpServerConfig, missingConfig, err := h.mcpSessionManager.ServerForActionWithConnectIDAllowMissingConfig(req.Context(), mcpID, req.User)
