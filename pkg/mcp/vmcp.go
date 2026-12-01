@@ -2,6 +2,7 @@ package mcp
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"maps"
 	"slices"
@@ -16,6 +17,11 @@ import (
 	"github.com/obot-platform/obot/pkg/wait"
 	kuser "k8s.io/apiserver/pkg/authentication/user"
 	kclient "sigs.k8s.io/controller-runtime/pkg/client"
+)
+
+var (
+	// ErrVMCPRequiresConfiguration identifies missing reconciled user configuration.
+	ErrVMCPRequiresConfiguration = errors.New("vMCP requires configuration")
 )
 
 // ServerConfigForVMCP resolves the component servers for a VMCP instance into
@@ -92,6 +98,9 @@ func (sm *SessionManager) serverConfigForVMCP(ctx context.Context, vmcp *v1.VMCP
 	instance, err := sm.waitForVMCPInstanceConfiguration(ctx, vmcp, instance, user)
 	if err != nil {
 		return ServerConfig{}, err
+	}
+	if len(instance.Status.MissingRequiredConfiguration) > 0 {
+		return ServerConfig{}, ErrVMCPRequiresConfiguration
 	}
 
 	// Components disabled for the user are omitted entirely, so users never need

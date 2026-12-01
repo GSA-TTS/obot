@@ -1207,6 +1207,38 @@ func TestServerConfigForVMCPWaitsForDedicatedComponentConfiguration(t *testing.T
 // instance, often before the VMCPInstance controller records the user configuration
 // hash. Comparing component servers against that empty hash never matches once the
 // controllers sync them, so the instance must be processed first.
+func TestServerConfigForVMCPRejectsMissingConfigurationBeforeComponentResolution(t *testing.T) {
+	vmcp := &v1.VMCP{
+		Name:      "vmcp1missing",
+		Namespace: system.DefaultNamespace,
+		Spec: v1.VMCPSpec{
+			UserID: "1",
+			Manifest: types.VMCPManifest{
+				Components: []types.VMCPComponent{{ID: "keyed", Name: "Keyed"}},
+			},
+		},
+	}
+	instance := syncedVMCPInstance(&v1.VMCPInstance{
+		Name:      "vmcpi1missing",
+		Namespace: system.DefaultNamespace,
+		Spec: v1.VMCPInstanceSpec{
+			UserID:   "1",
+			Manifest: types.VMCPInstanceManifest{VMCPID: vmcp.Name},
+		},
+		Status: v1.VMCPInstanceStatus{
+			MissingRequiredConfiguration: []string{"keyed.token"},
+		},
+	}, vmcp)
+	manager := &SessionManager{storageClient: newVMCPTestStorage(vmcp, instance)}
+	// No component server exists. Missing configuration must return before
+	// waiting for component servers or creating any aggregate connections.
+	for _, connectID := range []string{vmcp.Name, instance.Name} {
+		config, err := manager.ServerConfigForVMCP(t.Context(), connectID, &kuser.DefaultInfo{UID: "1"})
+		require.ErrorIs(t, err, ErrVMCPRequiresConfiguration)
+		require.Empty(t, config.Components)
+	}
+}
+
 func TestServerConfigForVMCPWaitsForNewInstanceWithoutConfiguration(t *testing.T) {
 	const userID = "1"
 	vmcp := &v1.VMCP{Name: "vmcp1oauth", Namespace: system.DefaultNamespace, Spec: v1.VMCPSpec{
