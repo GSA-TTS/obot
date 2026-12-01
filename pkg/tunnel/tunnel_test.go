@@ -846,6 +846,98 @@ func TestHTTPClientDoesNotForwardOAuthTokenAcrossTargetOrigins(t *testing.T) {
 	}
 }
 
+func TestHTTPClientConfinesConfiguredHeadersToTargetOrigin(t *testing.T) {
+	const tunnelName = "office"
+	targets := []string{
+		"https://trusted.internal.test/start",
+		"https://trusted.internal.test/next",
+		"https://other.internal.test/hop",
+		"https://other.internal.test/final",
+	}
+	var manager *Manager
+	received := make(map[string]http.Header)
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, request *http.Request) {
+		payload, err := base64.RawURLEncoding.DecodeString(strings.TrimPrefix(request.URL.Path, bridgePathPrefix))
+		if err != nil {
+			t.Errorf("decode bridge target: %v", err)
+			http.Error(w, "invalid bridge target", http.StatusBadRequest)
+			return
+		}
+		var target bridgeTarget
+		if err := json.Unmarshal(payload, &target); err != nil {
+			t.Errorf("unmarshal bridge target: %v", err)
+			http.Error(w, "invalid bridge target", http.StatusBadRequest)
+			return
+		}
+		received[target.URL] = request.Header.Clone()
+		for i, expected := range targets {
+			if target.URL != expected {
+				continue
+			}
+			if i == len(targets)-1 {
+				w.WriteHeader(http.StatusNoContent)
+				return
+			}
+			redirectURL, err := manager.BridgeURL(tunnelName, targets[i+1])
+			if err != nil {
+				t.Errorf("build redirect bridge URL: %v", err)
+				http.Error(w, "failed to redirect", http.StatusInternalServerError)
+				return
+			}
+			http.Redirect(w, request, redirectURL, http.StatusFound)
+			return
+		}
+		http.Error(w, "unexpected target", http.StatusBadRequest)
+	}))
+	defer server.Close()
+	var err error
+	manager, err = NewManager(t.Context(), server.URL, allowAllTunnelReader{}, PeerConfig{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer manager.Close()
+	client, err := manager.HTTPClient(tunnelName, HTTPClientOptions{
+		Headers: http.Header{
+			"x-upstream-API-key": {"synthetic-key", "synthetic-second-key"},
+			"X-Configured":       {"synthetic-config"},
+		},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	request, err := http.NewRequest(http.MethodGet, targets[0], nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	request.Header.Set("X-Upstream-Api-Key", "synthetic-caller-key")
+	request.Header.Set("X-Unrelated", "preserved")
+	response, err := client.Do(request)
+	if err != nil {
+		t.Fatal(err)
+	}
+	response.Body.Close()
+	if response.StatusCode != http.StatusNoContent || len(received) != len(targets) {
+		t.Fatalf("status = %d, targets reached = %d; want 204 and %d", response.StatusCode, len(received), len(targets))
+	}
+	bridgeName, bridgeValue := manager.BridgeAuthorization()
+	for i, target := range targets {
+		headers := received[target]
+		if headers.Get(bridgeName) != bridgeValue || headers.Get("X-Unrelated") != "preserved" {
+			t.Fatalf("target %d lost bridge authentication or unrelated header", i)
+		}
+		if i < 2 {
+			if len(headers.Values("X-Upstream-Api-Key")) < 2 || headers.Get("X-Configured") != "synthetic-config" {
+				t.Fatalf("same-origin target %d lost configured headers", i)
+			}
+		} else if len(headers.Values("X-Upstream-Api-Key")) != 0 || len(headers.Values("X-Configured")) != 0 {
+			t.Fatalf("cross-origin target %d received configured headers", i)
+		}
+	}
+	if request.Header.Get("X-Upstream-Api-Key") != "synthetic-caller-key" {
+		t.Fatal("original request headers were modified")
+	}
+}
+
 func TestHTTPClientRejectsInvalidConfiguration(t *testing.T) {
 	var manager *Manager
 	if _, err := manager.HTTPClient("office", HTTPClientOptions{Timeout: time.Second}); err == nil {

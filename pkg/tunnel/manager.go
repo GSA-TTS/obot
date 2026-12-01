@@ -249,9 +249,23 @@ func (b *bridgeRoundTripper) RoundTrip(request *http.Request) (*http.Response, e
 		outbound.Header = make(http.Header, len(b.headers)+2)
 	}
 
-	maps.Copy(outbound.Header, b.headers)
-	if !preserveAuthorization {
-		outbound.Header.Del("Authorization")
+	if preserveAuthorization {
+		maps.Copy(outbound.Header, b.headers)
+	} else {
+		// The bridge origin is shared by different targets. Confine configured
+		// credentials to the initial target origin, not the bridge's origin.
+		for name := range outbound.Header {
+			if strings.EqualFold(name, "Authorization") {
+				delete(outbound.Header, name)
+				continue
+			}
+			for configuredName := range b.headers {
+				if strings.EqualFold(name, configuredName) {
+					delete(outbound.Header, name)
+					break
+				}
+			}
+		}
 	}
 
 	if !b.manager.isBridgeURLForTunnel(outbound.URL, b.tunnelName) {

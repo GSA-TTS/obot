@@ -353,6 +353,100 @@ func TestClientPreservesOAuthTokenOnlyForSameOriginRedirects(t *testing.T) {
 	}
 }
 
+func TestClientPreservesConfiguredHeadersOnlyForSameOriginRedirects(t *testing.T) {
+	for _, tt := range []struct {
+		name       string
+		headerName string
+	}{
+		{
+			name:       "canonical",
+			headerName: "X-Upstream-Api-Key",
+		},
+		{
+			name:       "lowercase",
+			headerName: "x-upstream-api-key",
+		},
+		{
+			name:       "mixed case",
+			headerName: "X-Upstream-API-Key",
+		},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			var received []http.Header
+			crossOrigin := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, req *http.Request) {
+				received = append(received, req.Header.Clone())
+				if req.URL.Path == "/hop" {
+					http.Redirect(w, req, "/final", http.StatusFound)
+					return
+				}
+				w.WriteHeader(http.StatusNoContent)
+			}))
+			defer crossOrigin.Close()
+
+			var sameOriginHeaders http.Header
+			origin := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, req *http.Request) {
+				switch req.URL.Path {
+				case "/same-origin":
+					http.Redirect(w, req, "/same-origin-final", http.StatusFound)
+				case "/same-origin-final":
+					sameOriginHeaders = req.Header.Clone()
+					w.WriteHeader(http.StatusNoContent)
+				case "/cross-origin":
+					http.Redirect(w, req, crossOrigin.URL+"/hop", http.StatusFound)
+				default:
+					http.NotFound(w, req)
+				}
+			}))
+			defer origin.Close()
+
+			client := NewClient(Options{
+				Headers: http.Header{
+					tt.headerName:  {"synthetic-key", "synthetic-second-key"},
+					"X-Configured": {"synthetic-config"},
+				},
+			})
+			for _, path := range []string{"/same-origin", "/cross-origin"} {
+				request, err := http.NewRequest(http.MethodGet, origin.URL+path, nil)
+				if err != nil {
+					t.Fatal(err)
+				}
+				// Include a caller value too: stripping must remove copied values,
+				// not merely avoid injecting the configured value at the new origin.
+				request.Header.Set("X-Upstream-Api-Key", "synthetic-caller-key")
+				request.Header.Set("X-Unrelated", "preserved")
+				response, err := client.Do(request)
+				if err != nil {
+					t.Fatal(err)
+				}
+				response.Body.Close()
+				if response.StatusCode != http.StatusNoContent {
+					t.Fatalf("status = %d, want 204", response.StatusCode)
+				}
+				if request.Header.Get("X-Upstream-Api-Key") != "synthetic-caller-key" {
+					t.Fatal("original request headers were modified")
+				}
+			}
+			if sameOriginHeaders.Get("X-Configured") != "synthetic-config" {
+				t.Fatal("same-origin redirect lost configured header")
+			}
+			if len(sameOriginHeaders.Values("X-Upstream-Api-Key")) < 2 {
+				t.Fatal("same-origin redirect lost configured credential values")
+			}
+			if len(received) != 2 {
+				t.Fatalf("cross-origin requests = %d, want 2", len(received))
+			}
+			for i, headers := range received {
+				if len(headers.Values("X-Upstream-Api-Key")) != 0 || len(headers.Values("X-Configured")) != 0 {
+					t.Fatalf("cross-origin request %d received configured headers", i)
+				}
+				if headers.Get("X-Unrelated") != "preserved" {
+					t.Fatalf("cross-origin request %d lost unrelated header", i)
+				}
+			}
+		})
+	}
+}
+
 func TestAllowListMatchesExactAndSuffixHosts(t *testing.T) {
 	dialer := safeDialer{
 		allowList: parseAllowList([]string{

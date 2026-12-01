@@ -147,9 +147,24 @@ func (t checkingTransport) RoundTrip(req *http.Request) (*http.Response, error) 
 		if req.Header == nil {
 			req.Header = make(http.Header, len(t.headers)+1)
 		}
-		maps.Copy(req.Header, t.headers)
-		if !preserveAuthorization {
-			req.Header.Del("Authorization")
+		if preserveAuthorization {
+			maps.Copy(req.Header, t.headers)
+		} else {
+			// Redirects may copy custom headers from the original request. Do not
+			// forward or reapply configured credentials outside its origin, even
+			// when a later redirect stays within the new origin.
+			for name := range req.Header {
+				if strings.EqualFold(name, "Authorization") {
+					delete(req.Header, name)
+					continue
+				}
+				for configuredName := range t.headers {
+					if strings.EqualFold(name, configuredName) {
+						delete(req.Header, name)
+						break
+					}
+				}
+			}
 		}
 
 		if t.tokenSource != nil && preserveAuthorization {
