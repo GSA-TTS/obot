@@ -38,6 +38,10 @@ on:
       - "tools/test_combine_envrc.py"
       - "tools/verify_gateway_providers.py"
       - "tools/test_gateway_providers.py"
+      - "tools/build_version.py"
+      - "tools/test_build_version.py"
+      - "pkg/version/version.go"
+      - "Makefile"
       - "pkg/mcp/cloudfoundry*.go"
       - ".github/workflows/cloudgov-image.yml"
 
@@ -75,6 +79,7 @@ jobs:
         run: |
           python3 -m unittest discover -s tools -p 'test_combine_envrc.py'
           python3 -m unittest discover -s tools -p 'test_gateway_providers.py'
+          python3 -m unittest discover -s tools -p 'test_build_version.py'
 
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3
@@ -173,6 +178,7 @@ jobs:
           scanners: vuln
           format: json
           output: trivy-gateway.json
+          list-all-pkgs: 'true'
           exit-code: '0'
 
       - name: Retain final image scan
@@ -187,11 +193,18 @@ jobs:
         run: |
           python3 - <<'PY'
           import json
+          import subprocess
+          expected = subprocess.check_output(['python3', 'tools/build_version.py'], text=True).strip()
           with open('trivy-gateway.json') as report:
               results = json.load(report).get('Results') or []
           for suffix in ('bin/obot', 'login.gov-auth-provider/bin/obot-provider'):
               if not any(r.get('Type') == 'gobinary' and r.get('Target', '').endswith(suffix) for r in results):
                   raise SystemExit('Missing required binary scan coverage: ' + suffix)
+          obot = next(r for r in results if r.get('Type') == 'gobinary' and r.get('Target', '').endswith('bin/obot'))
+          versions = [p.get('Version') for p in obot.get('Packages') or [] if p.get('Name') == 'github.com/obot-platform/obot']
+          if versions != [expected]:
+              raise SystemExit('Obot scanner version does not match release ancestry: ' + repr(versions))
+          print('Verified Obot scanner version:', expected)
           blocked = []
           for result in results:
               for finding in result.get('Vulnerabilities') or []:

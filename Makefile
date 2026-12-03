@@ -30,10 +30,12 @@ serve-docs:
 # Build the project
 
 GIT_TAG := $(shell git describe --tags --exact-match 2>/dev/null | xargs -I {} echo -X 'github.com/obot-platform/obot/pkg/version.Tag={}')
-GO_LD_FLAGS := "-s -w $(GIT_TAG)"
+GO_LD_FLAGS = "-s -w $(GIT_TAG) -X github.com/obot-platform/obot/pkg/version.Version=$(BUILD_VERSION)"
 # Obot does not load Kustomize Go plugins; omit their dynamic symbol overhead.
 GO_BUILD_TAGS := kustomize_disable_go_plugin_support
 build: check-go-security-deps
+	$(eval BUILD_VERSION := $(shell python3 tools/build_version.py))
+	@test -n "$(BUILD_VERSION)" || { echo "Missing build version" >&2; exit 1; }
 	go build -trimpath -tags=$(GO_BUILD_TAGS) -ldflags=$(GO_LD_FLAGS) -o bin/obot .
 
 # The scoped GO-2026-5932 exception in .trivyignore.yaml is valid only while
