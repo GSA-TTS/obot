@@ -29,19 +29,24 @@ on:
         default: ""
   push:
     branches:
+      - main
       - cloudgov-phase1
     paths:
       - "cf-entrypoint.sh"
+      - "run.sh"
       - "Dockerfile"
-      - "tools/combine_envrc.py"
-      - "tools/test_combine_envrc.py"
-      - "tools/verify_gateway_providers.py"
-      - "tools/test_gateway_providers.py"
-      - "tools/build-version.sh"
-      - "tools/test_build_version.py"
-      - "pkg/version/version.go"
+      - ".dockerignore"
       - "Makefile"
-      - "pkg/mcp/cloudfoundry*.go"
+      - "*.go"
+      - "go.mod"
+      - "go.sum"
+      - "*-encryption.yaml"
+      - "pkg/**"
+      - "apiclient/**"
+      - "logger/**"
+      - "ui/**"
+      - "runtime/**"
+      - "tools/**"
       - ".github/workflows/cloudgov-image.yml"
 
 env:
