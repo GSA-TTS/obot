@@ -1,9 +1,34 @@
+import os
+from pathlib import Path
+import subprocess
+import tempfile
 import unittest
 
-from build_version import derive
+
+def derive(description):
+    # Stub only git describe; execute the actual shell helper without Python in PATH.
+    with tempfile.TemporaryDirectory() as directory:
+        git = Path(directory) / 'git'
+        git.write_text('#!/bin/sh\nprintf "%s\\n" "$TEST_DESCRIPTION"\n')
+        git.chmod(0o755)
+        env = {**os.environ, 'PATH': directory + ':/usr/bin:/bin', 'TEST_DESCRIPTION': description}
+        result = subprocess.run(['sh', str(Path(__file__).with_name('build-version.sh'))], env=env, text=True, capture_output=True)
+        if result.returncode:
+            raise ValueError(result.stderr)
+        return result.stdout.strip()
 
 
 class BuildVersionTests(unittest.TestCase):
+    def test_repository_without_tags_fails(self):
+        with tempfile.TemporaryDirectory() as directory:
+            subprocess.run(['git', 'init', '--quiet', directory], check=True)
+            result = subprocess.run(
+                ['sh', str(Path(__file__).with_name('build-version.sh').resolve())],
+                cwd=directory, capture_output=True, text=True,
+            )
+            self.assertNotEqual(result.returncode, 0)
+            self.assertEqual(result.stdout, '')
+
     def test_exact_release(self):
         self.assertEqual(derive("v0.28.0-0-g123abc"), "v0.28.0")
 

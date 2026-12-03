@@ -34,7 +34,7 @@ GO_LD_FLAGS = "-s -w $(GIT_TAG) -X github.com/obot-platform/obot/pkg/version.Ver
 # Obot does not load Kustomize Go plugins; omit their dynamic symbol overhead.
 GO_BUILD_TAGS := kustomize_disable_go_plugin_support
 build: check-go-security-deps
-	$(eval BUILD_VERSION := $(shell python3 tools/build_version.py))
+	$(eval BUILD_VERSION := $(shell sh tools/build-version.sh))
 	@test -n "$(BUILD_VERSION)" || { echo "Missing build version" >&2; exit 1; }
 	go build -trimpath -tags=$(GO_BUILD_TAGS) -ldflags=$(GO_LD_FLAGS) -o bin/obot .
 

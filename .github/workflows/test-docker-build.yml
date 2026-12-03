@@ -29,6 +29,8 @@ jobs:
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       # Build each architecture natively; ARM64 UI tooling crashes under QEMU.
       - name: Set up Docker Buildx

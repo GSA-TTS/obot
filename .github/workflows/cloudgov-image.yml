@@ -38,7 +38,7 @@ on:
       - "tools/test_combine_envrc.py"
       - "tools/verify_gateway_providers.py"
       - "tools/test_gateway_providers.py"
-      - "tools/build_version.py"
+      - "tools/build-version.sh"
       - "tools/test_build_version.py"
       - "pkg/version/version.go"
       - "Makefile"
@@ -194,7 +194,7 @@ jobs:
           python3 - <<'PY'
           import json
           import subprocess
-          expected = subprocess.check_output(['python3', 'tools/build_version.py'], text=True).strip()
+          expected = subprocess.check_output(['sh', 'tools/build-version.sh'], text=True).strip()
           with open('trivy-gateway.json') as report:
               results = json.load(report).get('Results') or []
           for suffix in ('bin/obot', 'login.gov-auth-provider/bin/obot-provider'):
