@@ -59,7 +59,7 @@ FROM ${PROVIDERS_IMAGE} AS providers
 FROM ${ENTERPRISE_PROVIDERS_IMAGE} AS enterprise-providers
 FROM ${ENCRYPTION_BINS_IMAGE} AS encryption-bins
 
-FROM final-base AS final
+FROM final-base AS final-runtime
 # jq parses VCAP_SERVICES in cf-entrypoint.sh. It is only needed for the Cloud
 # Foundry (cloud.gov) deployment, but adding it unconditionally keeps a single
 # image for every target and costs ~1MB.
@@ -77,12 +77,7 @@ COPY --chmod=0755 run.sh /bin/run.sh
 # via `command:` so the default (docker/Kubernetes) behavior is unchanged.
 COPY --chmod=0755 cf-entrypoint.sh /cf-entrypoint.sh
 
-COPY --link --from=providers /obot-providers /obot-providers
-COPY --link --from=enterprise-providers /obot-providers /obot-providers
-COPY --link --from=encryption-bins /obot-providers /obot-providers
-COPY --chmod=0755 /tools/combine-envrc.sh /
-RUN /combine-envrc.sh && rm /combine-envrc.sh
-COPY --from=encryption-bins /bin/*-encryption-provider /bin/
+COPY tools/combine_envrc.py /opt/obot/combine_envrc.py
 COPY --from=bin /app/bin/obot /bin/
 
 ENV OBOT_SERVER_DEFAULT_MCPCATALOG_PATH=https://github.com/obot-platform/mcp-catalog/v2-schema
@@ -100,3 +95,16 @@ ENV TERM=vt100
 WORKDIR /data
 VOLUME /data
 ENTRYPOINT ["run.sh"]
+
+# Gateway-only build: custom AES-GCM uses no external KMS provider binaries.
+FROM final-runtime AS gateway
+COPY --link --from=providers /obot-providers /obot-providers
+RUN python3 /opt/obot/combine_envrc.py && rm /opt/obot/combine_envrc.py
+
+# Preserve the default assembly for other deployments.
+FROM final-runtime AS final
+COPY --from=encryption-bins /bin/*-encryption-provider /bin/
+COPY --link --from=providers /obot-providers /obot-providers
+COPY --link --from=enterprise-providers /obot-providers /obot-providers
+COPY --link --from=encryption-bins /obot-providers /obot-providers
+RUN python3 /opt/obot/combine_envrc.py && rm /opt/obot/combine_envrc.py
