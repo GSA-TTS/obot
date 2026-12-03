@@ -1,9 +1,8 @@
 name: Build cloud.gov Image
 
 # Builds the Cloud Foundry / cloud.gov variant of the Obot image and pushes it
-# to GHCR. Separate from docker-build-and-push.yml because that workflow builds
-# on Depot (upstream's infrastructure, which this fork cannot use) and bakes in
-# the upstream providers image.
+# to GHCR after image acceptance. The inherited Depot image publisher and release
+# pipeline are removed from this fork; this is its gateway publishing path.
 #
 # The image this produces differs from upstream's only in that it:
 #   1. contains cf-entrypoint.sh and jq (see Dockerfile), and
