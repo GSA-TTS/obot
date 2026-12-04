@@ -22,7 +22,7 @@ on:
         description: >-
            Digest-pinned GSA Login.gov-only provider image for the MCP gateway.
         required: true
-        default: ghcr.io/gsa-tts/mcp-server-hub-providers/providers@sha256:1d39a7f80ee29f72dcf11a3b1562f00300612c4e2fa5b4d7bab31c4cf2288fec
+        default: ghcr.io/gsa-tts/mcp-server-hub-providers/providers@sha256:4bb324d0c62e74ca4c680434e272c95c2cc85681e579203656158940b8b6582e
       tag_suffix:
         description: "Extra tag to apply alongside cloudgov-<sha> (e.g. 'latest')"
         required: false
@@ -112,7 +112,7 @@ jobs:
           INPUT_IMAGE: ${{ inputs.providers_image }}
         run: |
           set -euo pipefail
-          image="${INPUT_IMAGE:-ghcr.io/gsa-tts/mcp-server-hub-providers/providers@sha256:1d39a7f80ee29f72dcf11a3b1562f00300612c4e2fa5b4d7bab31c4cf2288fec}"
+          image="${INPUT_IMAGE:-ghcr.io/gsa-tts/mcp-server-hub-providers/providers@sha256:4bb324d0c62e74ca4c680434e272c95c2cc85681e579203656158940b8b6582e}"
           if ! printf '%s\n' "$image" | grep -Eq '^ghcr\.io/gsa-tts/mcp-server-hub-providers/providers@sha256:[a-f0-9]{64}$'; then
             echo "::error::Gateway builds require a digest-pinned GSA Login.gov provider image"
             exit 1
