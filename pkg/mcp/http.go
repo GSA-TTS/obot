@@ -37,15 +37,20 @@ func (sm *SessionManager) HTTPClientForServer(server ServerConfig, opts HTTPClie
 	}
 
 	remoteValidationConfig, allowedHosts := sm.RemoteConfigForBackend()
+	roots, err := sm.serverTLSRoots(server.URL)
+	if err != nil {
+		return nil, err
+	}
 
 	clientOptions := safehttp.Options{
-		BlockLoopback:  !remoteValidationConfig.AllowLocalhostMCP,
-		BlockPrivateIP: !remoteValidationConfig.AllowPrivateIPMCP,
-		BlockLinkLocal: !remoteValidationConfig.AllowLinkLocalMCP,
-		AllowList:      allowedHosts,
-		Timeout:        opts.Timeout,
-		Headers:        headers,
-		TokenSource:    opts.TokenSource,
+		BlockLoopback:      !remoteValidationConfig.AllowLocalhostMCP,
+		BlockPrivateIP:     !remoteValidationConfig.AllowPrivateIPMCP,
+		BlockLinkLocal:     !remoteValidationConfig.AllowLinkLocalMCP,
+		AllowList:          allowedHosts,
+		Timeout:            opts.Timeout,
+		Headers:            headers,
+		TokenSource:        opts.TokenSource,
+		AdditionalTLSRoots: roots,
 	}
 	if k, ok := sm.backend.(*kubernetesBackend); ok && server.MCPServerName != "" {
 		serviceURL := fmt.Sprintf("http://%s.%s.svc.%s", server.MCPServerName, k.mcpNamespace, k.mcpClusterDomain)
@@ -74,12 +79,17 @@ func (sm *SessionManager) OAuthClientForServer(server ServerConfig) (*http.Clien
 	}
 
 	policy, backendAllowedHosts := sm.RemoteConfigForBackend()
+	roots, err := sm.serverTLSRoots(server.URL)
+	if err != nil {
+		return nil, err
+	}
 	return safehttp.NewClient(safehttp.Options{
-		BlockLoopback:  !policy.AllowLocalhostMCP,
-		BlockPrivateIP: !policy.AllowPrivateIPMCP,
-		BlockLinkLocal: !policy.AllowLinkLocalMCP,
-		AllowList:      oauthServerAllowList(server.URL, backendAllowedHosts),
-		Timeout:        timeout,
+		BlockLoopback:      !policy.AllowLocalhostMCP,
+		BlockPrivateIP:     !policy.AllowPrivateIPMCP,
+		BlockLinkLocal:     !policy.AllowLinkLocalMCP,
+		AllowList:          oauthServerAllowList(server.URL, backendAllowedHosts),
+		Timeout:            timeout,
+		AdditionalTLSRoots: roots,
 	}), nil
 }
 

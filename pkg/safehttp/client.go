@@ -2,6 +2,8 @@ package safehttp
 
 import (
 	"context"
+	"crypto/tls"
+	"crypto/x509"
 	"errors"
 	"fmt"
 	"maps"
@@ -27,12 +29,16 @@ type (
 		Timeout        time.Duration
 		Headers        http.Header
 		TokenSource    oauth2.TokenSource
+		// AdditionalTLSRoots is scoped to exact HTTPS host:port destinations.
+		// Other destinations, including redirect targets, retain default trust.
+		AdditionalTLSRoots map[string]*x509.CertPool
 		// DialRetryTimeout bounds retries of transient TCP failures before any HTTP bytes are sent.
 		DialRetryTimeout time.Duration
 	}
 
 	checkingTransport struct {
 		base        http.RoundTripper
+		tlsBases    map[string]http.RoundTripper
 		dialer      *safeDialer
 		headers     http.Header
 		tokenSource oauth2.TokenSource
@@ -88,9 +94,22 @@ func NewSafeTransport(options Options) http.RoundTripper {
 		return proxyFor(req.URL)
 	}
 	dialer.proxies = proxyAddresses(proxyConfig)
+	tlsBases := make(map[string]http.RoundTripper, len(options.AdditionalTLSRoots))
+	for destination, roots := range options.AdditionalTLSRoots {
+		if roots == nil {
+			continue
+		}
+		scoped := transport.Clone()
+		if scoped.TLSClientConfig == nil {
+			scoped.TLSClientConfig = &tls.Config{MinVersion: tls.VersionTLS12}
+		}
+		scoped.TLSClientConfig.RootCAs = roots.Clone()
+		tlsBases[strings.ToLower(destination)] = scoped
+	}
 
 	return checkingTransport{
 		base:        transport,
+		tlsBases:    tlsBases,
 		dialer:      dialer,
 		proxyFor:    proxyFor,
 		headers:     options.Headers.Clone(),
@@ -176,7 +195,14 @@ func (t checkingTransport) RoundTrip(req *http.Request) (*http.Response, error) 
 		}
 	}
 
-	return t.base.RoundTrip(req)
+	base := t.base
+	if req.URL.Scheme == "https" {
+		destination := net.JoinHostPort(strings.ToLower(req.URL.Hostname()), portForURL(req.URL))
+		if scoped := t.tlsBases[destination]; scoped != nil {
+			base = scoped
+		}
+	}
+	return base.RoundTrip(req)
 }
 
 func (t checkingTransport) viaProxy(u *url.URL) bool {

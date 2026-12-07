@@ -42,17 +42,7 @@ jobs:
           context: .
           platforms: ${{ matrix.platform }}
           push: false
-          build-args: |
-            BASE_IMAGE=ghcr.io/obot-platform/obot/base:latest
-
-      - name: Load AMD64 image for embedded PostgreSQL tests
-        if: matrix.platform == 'linux/amd64'
-        uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6
-        with:
-          context: .
-          platforms: linux/amd64
-          push: false
-          load: true
+          load: ${{ matrix.platform == 'linux/amd64' }}
           tags: obot:embedded-postgres-test
           build-args: |
             BASE_IMAGE=ghcr.io/obot-platform/obot/base:latest

@@ -16,8 +16,9 @@ import (
 // hostname another space owns. That is what makes allow-listing the whole
 // suffix narrow rather than broad.
 const (
-	cfInternalDomain  = "apps.internal"
-	cfInternalMCPPort = "8080"
+	cfInternalDomain       = "apps.internal"
+	cfInternalMCPPort      = "8080"
+	cfSyntheticTLSHostPort = "cg12-test-receiver.apps.internal:61443"
 	// DIU uses a different verified listener port. Keep this exception exact;
 	// other apps.internal services must not inherit access on port 8001.
 	cfDIUMCPHostPort = "mcp-diu-solutions.apps.internal:8001"
@@ -159,5 +160,5 @@ func (c *cloudFoundryBackend) transformObotHostname(url string) string {
 // one does not need private-IP blocking relaxed wholesale, because every host
 // it legitimately reaches is nameable.
 func (c *cloudFoundryBackend) remoteConfig(globalConfig RemoteMCPURLValidationConfig) (RemoteMCPURLValidationConfig, []string) {
-	return globalConfig, []string{"*." + cfInternalDomain + ":" + cfInternalMCPPort, cfDIUMCPHostPort}
+	return globalConfig, []string{"*." + cfInternalDomain + ":" + cfInternalMCPPort, cfDIUMCPHostPort, cfSyntheticTLSHostPort}
 }
