@@ -301,6 +301,7 @@ func TestOAuthClientForServerUsesBackendAllowListWithoutConfiguredHeaders(t *tes
 
 func TestOAuthServerAllowListIsLimitedToConfiguredBackendServer(t *testing.T) {
 	_, backendAllowedHosts := (&cloudFoundryBackend{}).remoteConfig(RemoteMCPURLValidationConfig{})
+	require.Equal(t, []string{cfSyntheticTLSHostPort}, oauthServerAllowList("https://"+cfSyntheticTLSHostPort+"/mcp", backendAllowedHosts))
 
 	require.Equal(t,
 		[]string{"mcp-cdc-places.apps.internal:8080"},

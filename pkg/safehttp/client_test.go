@@ -2,6 +2,7 @@ package safehttp
 
 import (
 	"context"
+	"crypto/x509"
 	"errors"
 	"io"
 	"net/http"
@@ -15,6 +16,73 @@ import (
 
 	"golang.org/x/oauth2"
 )
+
+func TestAdditionalTLSRootsAreDestinationScoped(t *testing.T) {
+	server := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.WriteHeader(http.StatusNoContent)
+	}))
+	defer server.Close()
+	u, err := url.Parse(server.URL)
+	if err != nil {
+		t.Fatal(err)
+	}
+	roots := x509.NewCertPool()
+	roots.AddCert(server.Certificate())
+	client := NewClient(Options{AdditionalTLSRoots: map[string]*x509.CertPool{u.Host: roots}})
+	response, err := client.Get(server.URL)
+	if err != nil {
+		t.Fatal(err)
+	}
+	response.Body.Close()
+	untrusted := NewClient(Options{AdditionalTLSRoots: map[string]*x509.CertPool{"other.example:443": roots}})
+	if response, err := untrusted.Get(server.URL); err == nil {
+		response.Body.Close()
+		t.Fatal("unscoped destination accepted additional roots")
+	}
+}
+
+func TestAdditionalTLSRootsDoNotFollowCrossOriginRedirect(t *testing.T) {
+	target := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.WriteHeader(http.StatusNoContent)
+	}))
+	defer target.Close()
+	source := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		http.Redirect(w, r, target.URL, http.StatusFound)
+	}))
+	defer source.Close()
+	u, err := url.Parse(source.URL)
+	if err != nil {
+		t.Fatal(err)
+	}
+	roots := x509.NewCertPool()
+	roots.AddCert(source.Certificate())
+	roots.AddCert(target.Certificate())
+	client := NewClient(Options{AdditionalTLSRoots: map[string]*x509.CertPool{u.Host: roots}})
+	if response, err := client.Get(source.URL); err == nil {
+		response.Body.Close()
+		t.Fatal("redirect target inherited scoped roots")
+	}
+}
+
+func TestAdditionalTLSRootsPreserveHostnameVerification(t *testing.T) {
+	server := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.WriteHeader(http.StatusNoContent)
+	}))
+	defer server.Close()
+	u, err := url.Parse(server.URL)
+	if err != nil {
+		t.Fatal(err)
+	}
+	// The httptest certificate covers loopback IPs, not localhost DNS.
+	u.Host = "localhost:" + u.Port()
+	roots := x509.NewCertPool()
+	roots.AddCert(server.Certificate())
+	client := NewClient(Options{AdditionalTLSRoots: map[string]*x509.CertPool{u.Host: roots}})
+	if response, err := client.Get(u.String()); err == nil {
+		response.Body.Close()
+		t.Fatal("hostname mismatch was accepted")
+	}
+}
 
 func TestClientRetriesConnectionFailuresWithoutReplayingRequest(t *testing.T) {
 	for _, tt := range []struct {

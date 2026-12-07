@@ -251,7 +251,7 @@ func TestCloudFoundryRemoteConfigAllowsInternalDomain(t *testing.T) {
 
 	_, allowList := backend.remoteConfig(RemoteMCPURLValidationConfig{})
 
-	require.Equal(t, []string{"*.apps.internal:8080", "mcp-diu-solutions.apps.internal:8001"}, allowList)
+	require.Equal(t, []string{"*.apps.internal:8080", "mcp-diu-solutions.apps.internal:8001", cfSyntheticTLSHostPort}, allowList)
 }
 
 // The allow list is only useful if it admits real internal routes and nothing
@@ -268,6 +268,8 @@ func TestCloudFoundryAllowListScope(t *testing.T) {
 		want bool
 	}{
 		{name: "internal MCP route", host: "mcp-cdc-places.apps.internal", port: "8080", want: true},
+		{name: "synthetic TLS receiver", host: "cg12-test-receiver.apps.internal", port: "61443", want: true},
+		{name: "other TLS receiver", host: "other.apps.internal", port: "61443", want: false},
 		{name: "another internal route", host: "mcp-nih-reporter.apps.internal", port: "8080", want: true},
 		{
 			name: "DIU listener",
