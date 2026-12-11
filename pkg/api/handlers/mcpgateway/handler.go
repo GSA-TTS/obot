@@ -206,12 +206,13 @@ func NewHandler(ctx context.Context, mcpSessionManager *mcp.SessionManager, glob
 	}
 
 	composite, err := mmmcp.New(ctx, &mmmcpconfig.Config{}, mmmcp.Options{
-		Logger:                slog.Default(),
-		DSN:                   dsn,
-		ForwardClientInfo:     true,
-		OAuth:                 componentAuth,
-		AuthorizationURLs:     compositeAuthorizationURLs(authorizationURLs),
-		AuthorizationResponse: compositeAuthorizationResponse(mcpSessionManager),
+		Logger:                 slog.Default(),
+		DSN:                    dsn,
+		ForwardClientInfo:      true,
+		OAuth:                  componentAuth,
+		AuthorizationURLs:      compositeAuthorizationURLs(authorizationURLs),
+		AuthorizationResponse:  compositeAuthorizationResponse(mcpSessionManager),
+		DiscoveryErrorResponse: compositeDiscoveryErrorResponse,
 		ClientInfo: &gomcp.Implementation{
 			Name:    "Obot MCP Gateway",
 			Version: version.Get().String(),
@@ -505,6 +506,7 @@ func (h *Handler) Proxy(req api.Context) error {
 			return nil
 		}
 
+		initialize := audit != nil && audit.initialize || audit == nil && isMCPInitializeRequest(req.Request)
 		(&httputil.ReverseProxy{
 			Transport: client.Transport,
 			Rewrite: func(r *httputil.ProxyRequest) {
@@ -514,6 +516,9 @@ func (h *Handler) Proxy(req api.Context) error {
 				}
 			},
 			ModifyResponse: func(resp *http.Response) error {
+				if initialize {
+					rewriteUpstreamRejectionResponse(resp, serverConfig, internalComposite)
+				}
 				responseSessionID := mcpSessionID(resp.Header, nil)
 				if session == nil || (audit != nil && audit.initialize) || (responseSessionID != "" && responseSessionID != sessionID) {
 					spec := sessionSpec

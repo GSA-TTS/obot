@@ -487,6 +487,8 @@ func (e *Engine) ChatCompletion(parent context.Context, model string, messages [
 	}()
 	ctx, cancel := e.inferenceContext(parent)
 	defer cancel()
+	// Native policy callers must not receive output after a post-hook panic.
+	ctx.SetValue(schemas.BifrostContextKeyFailClosedPostHookPanic, true)
 	// Preserve the routing header seen by the former internal JSON caller.
 	ctx.SetValue(schemas.BifrostContextKeyRequestHeaders, map[string]string{"content-type": "application/json"})
 	provider, normalized, _ := e.normalizeRequestModels(ctx, model, nil)

@@ -9,6 +9,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/obot-platform/mmmcp/component"
 	"github.com/obot-platform/obot/apiclient/types"
 	"github.com/obot-platform/obot/pkg/api"
 	gatewayclient "github.com/obot-platform/obot/pkg/gateway/client"
@@ -20,6 +21,7 @@ import (
 	"github.com/obot-platform/obot/pkg/system"
 	"github.com/stretchr/testify/require"
 	"golang.org/x/oauth2"
+	"k8s.io/client-go/rest"
 )
 
 type staticOAuthTokenStorage struct {
@@ -29,6 +31,43 @@ type staticOAuthTokenStorage struct {
 
 type staticOAuthGlobalTokenStore struct {
 	storage mcp.TokenStorage
+}
+
+func TestCG28FixedHeaderRejectionPreservesErrorType(t *testing.T) {
+	remote := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path != "/mcp" {
+			t.Error("plain rejection must not start OAuth discovery")
+			http.NotFound(w, r)
+			return
+		}
+		if r.Header.Get("X-CG28-Gateway") != "synthetic-wrong-gateway" {
+			t.Error("expected fixed synthetic gateway header")
+		}
+		http.Error(w, "synthetic upstream diagnostic", http.StatusForbidden)
+	}))
+	t.Cleanup(remote.Close)
+	storage := vmcpConsentStorage()
+	gateway := vmcpConsentGateway(t)
+	tokens := mcp.NewGlobalTokenStore(gateway)
+	manager, err := mcp.NewSessionManager(t.Context(), false, false, tokens, nil, "http://obot.example", 8080,
+		mcp.Options{MCPRuntimeBackend: mcp.RuntimeBackendKubernetes, MCPNamespace: "mcp"}, nil,
+		&rest.Config{Host: "http://kubernetes.invalid"}, storage, storage, storage, gateway, system.DefaultNamespace, nil)
+	require.NoError(t, err)
+	t.Cleanup(manager.Close)
+	factory := NewMCPOAuthHandlerFactory("http://obot.example", manager, storage, gateway, tokens, "", false)
+	server := v1.MCPServer{Name: "ms1cg28", Spec: v1.MCPServerSpec{Manifest: types.MCPServerManifest{
+		Runtime: types.RuntimeRemote,
+	}}}
+	config := mcp.ServerConfig{Runtime: types.RuntimeRemote, URL: remote.URL + "/mcp",
+		Headers: []string{"X-CG28-Gateway=synthetic-wrong-gateway"}}
+	req := api.Context{Request: httptest.NewRequest(http.MethodGet, "/oauth-url", nil), GatewayClient: gateway}
+	authURL, err := factory.CheckForMCPAuth(req, server, config, "42", server.Name, "")
+	require.Error(t, err)
+	require.Empty(t, authURL, "fixed credential rejection must not start user OAuth")
+	var rejected *component.HTTPError
+	require.ErrorAs(t, err, &rejected, "upstream rejection must retain typed ancestry")
+	require.Equal(t, http.StatusForbidden, rejected.StatusCode)
+	require.Empty(t, component.AuthorizationErrors(err))
 }
 
 func TestStaticOAuthLookupUsesCurrentReferencedCredential(t *testing.T) {

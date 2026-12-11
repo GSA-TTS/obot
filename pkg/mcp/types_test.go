@@ -12,6 +12,27 @@ import (
 	"k8s.io/apimachinery/pkg/api/resource"
 )
 
+func TestCG28ConfigureHeadersOwnership(t *testing.T) {
+	for _, tc := range []struct {
+		name    string
+		field   types.MCPConfig
+		fixed   bool
+		missing bool
+	}{
+		{name: "fixed", field: types.MCPConfig{Key: "X-Fixed", Usage: types.Header, Value: "test-only-value"}, fixed: true},
+		{name: "user", field: types.MCPConfig{Key: "X-User", Usage: types.Header, UserAllowed: true, Required: true}},
+		{name: "missing fixed", field: types.MCPConfig{Key: "X-Fixed", Usage: types.Header, Required: true}, missing: true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			cfg := ServerConfig{}
+			missing := configureHeaders(&cfg, []types.MCPConfig{tc.field}, nil)
+			if cfg.HasFixedHeaders != tc.fixed || (len(missing) > 0) != tc.missing {
+				t.Fatal("incorrect ownership or missing configuration")
+			}
+		})
+	}
+}
+
 func TestServerToServerConfigComponentAuditLogs(t *testing.T) {
 	for _, test := range []struct {
 		name      string

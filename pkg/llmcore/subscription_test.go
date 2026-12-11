@@ -255,7 +255,7 @@ func TestSubscriptionDestination(t *testing.T) {
 	}
 	for _, name := range []string{"Authorization", "x-API-key", "api-key", "X-Goog-Api-Key", "ChatGPT-Account-ID", "X-Obot-Api-Key"} {
 		require.False(t, subscriptionDestination(&llmcoreclient.Config{Providers: map[schemas.ModelProvider]schemas.ProviderConfig{
-			schemas.Anthropic: {NetworkConfig: schemas.NetworkConfig{ExtraHeaders: map[string]string{name: ""}}},
+			schemas.Anthropic: {NetworkConfig: schemas.NetworkConfig{ExtraHeaders: map[string]schemas.SecretVar{name: *schemas.NewSecretVar("")}}},
 		}}), name)
 	}
 }

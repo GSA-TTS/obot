@@ -15,6 +15,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/obot-platform/mmmcp/component"
 	"github.com/obot-platform/obot/apiclient/types"
 	v1 "github.com/obot-platform/obot/pkg/storage/apis/obot.obot.ai/v1"
 	"github.com/stretchr/testify/require"
@@ -39,6 +40,66 @@ type oauthAuthorizeCallbackHandler struct {
 	verifier    string
 	resourceURL string
 	callback    chan CallbackPayload
+}
+
+func TestCG28OAuthHandlersRejectPlainForbiddenWithoutDiscovery(t *testing.T) {
+	for _, challenge := range []string{"", `Basic realm="test"`, `Bearer error="invalid_token"`, `Bearer scope="unterminated`} {
+		t.Run(challenge, func(t *testing.T) {
+			for _, authorize := range []func(context.Context, *http.Request, *http.Response) error{
+				(&oauth{}).Authorize,
+				authorizationErrorOAuthHandler{}.Authorize,
+			} {
+				resp := &http.Response{StatusCode: http.StatusForbidden, Header: make(http.Header), Body: io.NopCloser(strings.NewReader("untrusted diagnostic"))}
+				resp.Header.Set("WWW-Authenticate", challenge)
+				err := authorize(t.Context(), httptest.NewRequest(http.MethodPost, "https://test.example/mcp", nil), resp)
+				var rejected *component.HTTPError
+				require.ErrorAs(t, err, &rejected)
+				require.Equal(t, http.StatusForbidden, rejected.StatusCode)
+				require.Empty(t, component.AuthorizationErrors(err))
+			}
+		})
+	}
+}
+
+func TestCG28InitializeProbeDistinguishesScopeChallenge(t *testing.T) {
+	for _, tc := range []struct {
+		name      string
+		challenge string
+		rejected  bool
+	}{
+		{name: "plain", rejected: true},
+		{name: "scope", challenge: `Bearer error="insufficient_scope", scope="read"`},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+				w.Header().Set("WWW-Authenticate", tc.challenge)
+				w.WriteHeader(http.StatusForbidden)
+			}))
+			t.Cleanup(server.Close)
+			challenge, initialized, err := wwwAuthenticateFromInitialize(t.Context(), server.Client(), ServerConfig{URL: server.URL})
+			require.False(t, initialized)
+			if tc.rejected {
+				var rejected *component.HTTPError
+				require.ErrorAs(t, err, &rejected)
+				require.Empty(t, challenge)
+			} else {
+				require.NoError(t, err)
+				require.Equal(t, tc.challenge, challenge)
+			}
+		})
+	}
+}
+
+func TestCG28CapturedScopeChallengeRemainsOAuth(t *testing.T) {
+	response := &http.Response{
+		StatusCode: http.StatusForbidden,
+		Header:     http.Header{"Www-Authenticate": {`Bearer error="insufficient_scope", scope="read"`}},
+		Body:       io.NopCloser(strings.NewReader("oauth")),
+	}
+	err := (authorizationErrorOAuthHandler{}).Authorize(t.Context(), nil, response)
+	challenges := component.AuthorizationErrors(err)
+	require.Len(t, challenges, 1)
+	require.Equal(t, "insufficient_scope", challenges[0].ErrorCode)
 }
 
 func TestRequiresStaticOAuth(t *testing.T) {

@@ -1,0 +1,27 @@
+{
+  "Config": {
+    "network_config": {
+      "base_url": "https://provider.example.invalid",
+      "extra_headers": {"X-Synthetic": "quoted\"value\\path"},
+      "default_request_timeout_in_seconds": 30,
+      "max_retries": 2,
+      "retry_backoff_initial": 500,
+      "retry_backoff_max": 5000
+    },
+    "send_back_raw_response": false,
+    "store_raw_request_response": false
+  },
+  "Keys": [{
+    "id": "cg28-key",
+    "name": "synthetic-key",
+    "value": {"type": "plain_text", "value": "synthetic\"credential\\path"},
+    "models": ["example-model"],
+    "weight": 1,
+    "azure_key_config": {
+      "endpoint": {"type": "plain_text", "value": "https://azure.example.invalid"},
+      "client_id": {"type": "plain_text", "value": "synthetic-client"},
+      "client_secret": {"type": "plain_text", "value": "synthetic-secret"},
+      "tenant_id": {"type": "plain_text", "value": "synthetic-tenant"}
+    }
+  }]
+}

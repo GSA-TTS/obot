@@ -47,6 +47,8 @@ type ServerConfig struct {
 	PassthroughHeaderNames   []string           `json:"passthroughHeaderNames"`
 	PassthroughHeaderValues  []string           `json:"passthroughHeaderValues"`
 	RedactedHeaderNames      []string           `json:"-"`
+	// HasFixedHeaders is configuration provenance, not a diagnosis of rejection.
+	HasFixedHeaders bool `json:"-"`
 
 	// Containerized configuration.
 	ContainerImage string `json:"containerImage"`
@@ -383,6 +385,7 @@ func configureHeaders(serverConfig *ServerConfig, config []types.MCPConfig, cred
 		}
 
 		serverConfig.Headers = append(serverConfig.Headers, fmt.Sprintf("%s=%s", header.Key, val))
+		serverConfig.HasFixedHeaders = true
 	}
 
 	return missingRequiredNames
