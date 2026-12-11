@@ -1,3 +1,5 @@
 **/node_modules/
+# Generated embedded storage API TLS certificates/keys (including test artifacts).
+**/apiserver.local.config/
 .local/
 obot-tools/

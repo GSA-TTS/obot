@@ -1,0 +1,4 @@
+{
+  "client": {"max_request_body_size_mb": 12},
+  "proxy": {"enabled": false, "url": "https://proxy.example.invalid", "skip_tls_verify": false}
+}

@@ -70,6 +70,8 @@ func newUpstream(t *testing.T) *upstream {
 			_, _ = io.WriteString(w, `{"error":{"message":"You uploaded an unsupported image.","type":"invalid_request_error","param":null,"code":"invalid_image_format"}}`)
 		case strings.HasSuffix(r.URL.Path, "/messages/count_tokens"):
 			_, _ = io.WriteString(w, `{"input_tokens":12}`)
+		case strings.HasSuffix(r.URL.Path, "/messages") && req["stream"] == true:
+			writeCG28NativeStream(t, w)
 		case strings.HasSuffix(r.URL.Path, "/messages"):
 			_, _ = fmt.Fprintf(w, `{"id":"msg_1","type":"message","role":"assistant","model":"claude-sonnet-4-5","content":[{"type":"text","text":"Your key is %s ok"}],"stop_reason":"end_turn","usage":{"input_tokens":5,"output_tokens":3}}`, leakedKey)
 		case strings.HasSuffix(r.URL.Path, "/chat/completions") && req["stream"] == true && strings.Contains(string(body), "THINK"):
@@ -97,6 +99,54 @@ func newUpstream(t *testing.T) *upstream {
 		}
 	}))
 	return u
+}
+
+func writeCG28NativeStream(t *testing.T, w http.ResponseWriter) {
+	t.Helper()
+	w.Header().Set("Content-Type", "text/event-stream")
+	frames := []struct{ event, data string }{
+		{event: "message_start", data: `{"type":"message_start","message":{"id":"cg28-msg","type":"message","role":"assistant","model":"claude-sonnet-4-5","content":[],"stop_reason":null,"usage":{"input_tokens":5,"output_tokens":0}}}`},
+		{event: "content_block_start", data: `{"type":"content_block_start","index":0,"content_block":{"type":"text","text":""}}`},
+		{event: "content_block_delta", data: fmt.Sprintf(`{"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":%q}}`, "Your key is "+leakedKey[:10])},
+		{event: "content_block_delta", data: fmt.Sprintf(`{"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":%q}}`, leakedKey[10:]+" ok")},
+		{event: "content_block_stop", data: `{"type":"content_block_stop","index":0}`},
+		{event: "message_delta", data: `{"type":"message_delta","delta":{"stop_reason":"end_turn"},"usage":{"output_tokens":3}}`},
+		{event: "message_stop", data: `{"type":"message_stop"}`},
+	}
+	for _, frame := range frames {
+		if _, err := fmt.Fprintf(w, "event: %s\ndata: %s\n\n", frame.event, frame.data); err != nil {
+			t.Errorf("native fixture write failed: %v", err)
+			return
+		}
+	}
+}
+
+func TestCG28NativeGuardrailUpgrade(t *testing.T) {
+	for _, action := range []string{types.GuardrailActionRedact, types.GuardrailActionBlock} {
+		for _, stream := range []bool{false, true} {
+			t.Run(fmt.Sprintf("%s/stream=%t", action, stream), func(t *testing.T) {
+				store := &fakeStore{
+					guardrails: []types.Guardrail{guardrail("secrets", "secrets", nil)},
+					policies:   []types.GuardrailPolicy{policy("cg28-native", action, "secrets")},
+				}
+				gw, up := startGateway(t, store)
+				prompt := fmt.Sprintf(`{"model":"anthropic/claude-sonnet-4-5","max_tokens":100,"stream":%t,"messages":[{"role":"user","content":"hello"}]}`, stream)
+				code, body := callPath(t, gw, "/anthropic/v1/messages", prompt, true, map[string]string{
+					"User-Agent": "claude-cli/2.0.0 (external, cli)", "anthropic-version": "2023-06-01",
+				})
+				require.NotEmpty(t, up.lastPrompt(), "output policy must exercise the upstream")
+				require.NotContains(t, body, leakedKey[:10])
+				require.NotContains(t, body, leakedKey[10:])
+				if action == types.GuardrailActionRedact {
+					require.Equal(t, http.StatusOK, code)
+					require.Contains(t, body, "[REDACTED:AWS_ACCESS_KEY_ID]")
+				} else {
+					require.NotContains(t, body, "Your key is")
+					require.Contains(t, body, "cg28-native")
+				}
+			})
+		}
+	}
 }
 
 func (u *upstream) lastPrompt() string {

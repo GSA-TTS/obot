@@ -246,7 +246,7 @@ func (f *MCPOAuthHandlerFactory) CheckForMCPAuth(req api.Context, mcpServer v1.M
 
 		_, err := f.mcpSessionManager.ClientForMCPServerForOAuthCheck(req.Context(), mcpServerConfig, opt)
 		if err != nil {
-			errChan <- fmt.Errorf("failed to get client for server %s: %v", mcpServer.Name, err)
+			errChan <- fmt.Errorf("failed to get client for server %s: %w", mcpServer.Name, mcp.WithUpstreamRejectionContext(err, mcpServerConfig))
 		} else {
 			f.mcpSessionManager.CloseClient(mcpServerConfig, "Obot OAuth Check")
 			errChan <- nil

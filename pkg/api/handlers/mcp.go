@@ -534,6 +534,9 @@ func (m *MCPHandler) GetOAuthURL(req api.Context) error {
 
 	u, err := m.mcpOAuthChecker.CheckForMCPAuth(req, server, serverConfig, req.User.GetUID(), server.Name, "")
 	if err != nil {
+		if message, rejected := mcp.UpstreamRejectionResponse(err); rejected {
+			return types.NewErrHTTP(http.StatusBadGateway, message)
+		}
 		return fmt.Errorf("failed to get OAuth URL: %w", err)
 	}
 

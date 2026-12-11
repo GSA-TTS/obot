@@ -166,6 +166,55 @@ func TestCompositeUpstreamClientIdentity(t *testing.T) {
 	}
 }
 
+func TestCG28CompositeFixedHeaderRejectionResponse(t *testing.T) {
+	upstream := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Header.Get("X-CG28-Gateway") != "test-only-fixed-value" {
+			t.Error("fixed component header missing")
+		}
+		http.Error(w, "synthetic upstream diagnostic", http.StatusForbidden)
+	}))
+	t.Cleanup(upstream.Close)
+	handler, err := NewHandler(t.Context(), nil, nil, nil, nil, "", "", "", nil, nil, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() {
+		if err := handler.Close(); err != nil {
+			t.Error(err)
+		}
+	})
+	cfg := &mmmcpconfig.Config{Servers: []mmmcpconfig.Server{{Name: "cg28", URL: upstream.URL, Headers: map[string]string{"X-CG28-Gateway": "test-only-fixed-value"}}}}
+	frontend := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		handler.composite.HTTPHandler().ServeHTTP(w, r.WithContext(mmmcp.ContextWithConfig(r.Context(), cfg)))
+	}))
+	t.Cleanup(frontend.Close)
+	request, err := http.NewRequest(http.MethodPost, frontend.URL, strings.NewReader(
+		`{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-03-26","capabilities":{},"clientInfo":{"name":"cg28-test","version":"1"}}}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	request.Header.Set("Content-Type", "application/json")
+	request.Header.Set("Accept", "application/json, text/event-stream")
+	response, err := http.DefaultClient.Do(request)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer response.Body.Close()
+	body, err := io.ReadAll(response.Body)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if strings.Contains(string(body), "synthetic upstream diagnostic") || strings.Contains(string(body), "test-only-fixed-value") {
+		t.Fatal("upstream diagnostic or configured header leaked")
+	}
+	if response.StatusCode != http.StatusBadGateway {
+		t.Fatalf("upstream rejection status=%d, want controlled 502", response.StatusCode)
+	}
+	if response.Header.Get("WWW-Authenticate") != "" {
+		t.Fatal("fixed credential rejection incorrectly challenges the end user")
+	}
+}
+
 func TestProxyAuthorizationResponseSanitization(t *testing.T) {
 	for _, tc := range []struct {
 		path   string

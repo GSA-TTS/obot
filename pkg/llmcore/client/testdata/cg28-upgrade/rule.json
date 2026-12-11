@@ -1,0 +1,12 @@
+{
+  "id": "cg28-rule",
+  "name": "synthetic-route",
+  "description": "baseline description",
+  "enabled": true,
+  "cel_expression": "true",
+  "scope": "global",
+  "scope_id": null,
+  "priority": 7,
+  "chain_rule": false,
+  "targets": [{"provider": "azure", "model": "example-model", "weight": 1}]
+}

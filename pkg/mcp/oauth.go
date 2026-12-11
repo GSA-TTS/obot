@@ -17,6 +17,7 @@ import (
 
 	"github.com/modelcontextprotocol/go-sdk/oauthex"
 	"github.com/obot-platform/mmmcp"
+	"github.com/obot-platform/mmmcp/component"
 	"github.com/obot-platform/obot/apiclient/types"
 	"github.com/obot-platform/obot/pkg/safehttp"
 	v1 "github.com/obot-platform/obot/pkg/storage/apis/obot.obot.ai/v1"
@@ -325,6 +326,10 @@ func (authorizationErrorOAuthHandler) TokenSource(context.Context) (oauth2.Token
 }
 
 func (authorizationErrorOAuthHandler) Authorize(_ context.Context, _ *http.Request, resp *http.Response) error {
+	if resp.StatusCode == http.StatusForbidden && len(component.AuthorizationChallenges(resp)) == 0 {
+		defer resp.Body.Close()
+		return &component.HTTPError{StatusCode: resp.StatusCode}
+	}
 	defer func() {
 		_, _ = io.Copy(io.Discard, resp.Body)
 		resp.Body.Close()
@@ -433,6 +438,9 @@ func (o *oauth) TokenSource(ctx context.Context) (oauth2.TokenSource, error) {
 func (o *oauth) Authorize(ctx context.Context, req *http.Request, resp *http.Response) error {
 	// This function is responsible for closing the response body.
 	defer resp.Body.Close()
+	if resp.StatusCode == http.StatusForbidden && len(component.AuthorizationChallenges(resp)) == 0 {
+		return &component.HTTPError{StatusCode: resp.StatusCode}
+	}
 	_, _ = io.Copy(io.Discard, resp.Body)
 	start, err := o.startAuthorization(ctx, req.URL.String(), resp.Header.Get("WWW-Authenticate"))
 	if err != nil {
@@ -860,6 +868,9 @@ func wwwAuthenticateFromInitialize(ctx context.Context, httpClient *http.Client,
 		return "", false, err
 	}
 	defer resp.Body.Close()
+	if resp.StatusCode == http.StatusForbidden && len(component.AuthorizationChallenges(resp)) == 0 {
+		return "", false, &component.HTTPError{StatusCode: resp.StatusCode}
+	}
 	_, _ = io.Copy(io.Discard, resp.Body)
 	if resp.StatusCode == http.StatusOK {
 		if sessionID := resp.Header.Get("Mcp-Session-Id"); sessionID != "" {
@@ -878,6 +889,9 @@ func wwwAuthenticateFromInitialize(ctx context.Context, httpClient *http.Client,
 		return "", true, nil
 	}
 
+	if resp.StatusCode == http.StatusForbidden {
+		return resp.Header.Get("WWW-Authenticate"), false, nil
+	}
 	if resp.StatusCode != http.StatusUnauthorized {
 		return "", false, nil
 	}

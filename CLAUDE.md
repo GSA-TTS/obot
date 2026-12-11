@@ -31,7 +31,7 @@ with previously stored configuration.
 
 ### Agent Sandbox Constraints
 
-- Do not run Go tests or Go builds in the agent sandbox. Even focused package tests can exhaust the sandbox's memory or temporary build storage before compilation completes. Instead, provide the exact Go commands for the user to run in their local terminal and ask for the output when it is needed to continue.
+- Full Go test suites, race tests, and Go builds remain operator-local. Focused Go tests may run in the agent sandbox only with explicit user approval of the exact scope, after checking available memory, temporary storage, and cached dependencies. Use constrained parallelism (`GOMAXPROCS=2`, `-p=1`), a short test timeout, `GOTOOLCHAIN=local`, and `GOPROXY=off` to prevent toolchain/dependency downloads. Stop and report missing dependencies or resource failures; do not automatically retry with broader scope or network access. Even focused tests can require substantial compilation resources. Provide operator-local commands when sandbox execution is blocked.
 - The agent sandbox does not have Cloud Foundry CLI access. Do not run `cf` commands in the sandbox; provide the exact commands for the user to run in their authenticated local terminal.
 - Sandbox-safe checks such as formatting, conflict-marker searches, and `git diff --check` may still be run by the agent.
 
