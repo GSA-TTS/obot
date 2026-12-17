@@ -68,7 +68,7 @@
 </svelte:head>
 
 <div
-	class="text-base-content dark:from-base-300 to-base-200 flex h-dvh w-full flex-col items-center justify-center bg-radial-[at_50%_50%] from-gray-50 dark:to-black"
+	class="text-base-content dark:from-base-300 to-base-200 flex min-h-app w-full flex-col items-center justify-center bg-radial-[at_50%_50%] from-gray-50 dark:to-black"
 >
 	<div
 		class="dark:border-base-400 dark:bg-base-200 bg-base-100 flex w-sm flex-col items-center gap-4 rounded-xl border border-transparent p-6 shadow-sm"

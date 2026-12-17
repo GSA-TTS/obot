@@ -51,7 +51,7 @@
 
 <main
 	id="main-content"
-	class="flex flex-col gap-3 min-h-screen items-center justify-center p-6 dark:from-base-300 bg-radial-[at_50%_50%] from-gray-50 dark:to-black"
+	class="flex flex-col gap-3 min-h-app items-center justify-center p-6 dark:from-base-300 bg-radial-[at_50%_50%] from-gray-50 dark:to-black"
 >
 	<section class="paper pt-4 md:w-md w-sm items-center justify-center border-base-400 gap-0">
 		<BetaLogo />

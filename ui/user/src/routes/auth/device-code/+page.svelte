@@ -70,7 +70,7 @@
 </svelte:head>
 
 <div
-	class="text-base-content dark:from-base-300 to-base-200 flex min-h-dvh w-full items-center justify-center bg-radial-[at_50%_50%] from-gray-50 px-4 py-8 dark:to-black"
+	class="text-base-content dark:from-base-300 to-base-200 flex min-h-app w-full items-center justify-center bg-radial-[at_50%_50%] from-gray-50 px-4 py-8 dark:to-black"
 >
 	<section
 		class="dark:border-base-400 dark:bg-base-200 bg-base-100 flex w-full max-w-sm flex-col gap-4 rounded-xl border border-transparent p-6 shadow-sm"

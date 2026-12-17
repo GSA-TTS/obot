@@ -75,7 +75,7 @@
 {/key}
 
 {#if needsInstanceSetup(data.compositeMcpId)}
-	<div class="colors-background flex min-h-screen flex-col items-center justify-center gap-4 p-4">
+	<div class="colors-background flex min-h-app flex-col items-center justify-center gap-4 p-4">
 		{#if error}<p class="notification-error" role="alert">{error}</p>{/if}
 		<button class="btn btn-primary" disabled={loading} onclick={() => configure()}>
 			{m.mcps_retry()}

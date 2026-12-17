@@ -29,7 +29,7 @@
 </svelte:head>
 
 <div
-	class="text-base-content dark:from-base-300 to-base-200 flex h-dvh w-full flex-col items-center justify-center bg-radial-[at_50%_50%] from-gray-50 dark:to-black md:p-0 p-4"
+	class="text-base-content dark:from-base-300 to-base-200 flex min-h-app w-full flex-col items-center justify-center bg-radial-[at_50%_50%] from-gray-50 dark:to-black md:p-0 p-4"
 >
 	<form
 		method="POST"

@@ -15,7 +15,7 @@
 
 <main
 	id="main-content"
-	class="text-base-content dark:bg-base-100 bg-base-200 flex min-h-dvh items-center justify-center px-4 py-16"
+	class="text-base-content dark:bg-base-100 bg-base-200 flex min-h-app items-center justify-center px-4 py-16"
 >
 	<div
 		class={twMerge(

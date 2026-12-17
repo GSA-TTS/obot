@@ -131,9 +131,9 @@
 	<title>Obot | {m.core_setup()}</title>
 </svelte:head>
 
-<div class="flex min-h-dvh flex-col items-center">
+<div class="flex min-h-app flex-col items-center">
 	<main
-		class="text-base-content dark:from-base-300 to-base-200 flex h-dvh w-full flex-col items-center justify-center bg-radial-[at_50%_50%] from-gray-50 dark:to-black overflow-x-hidden px-4 default-scrollbar-thin overflow-y-auto"
+		class="text-base-content dark:from-base-300 to-base-200 flex h-app w-full flex-col items-center justify-center bg-radial-[at_50%_50%] from-gray-50 dark:to-black overflow-x-hidden px-4 default-scrollbar-thin overflow-y-auto"
 	>
 		<Navbar class="dark:bg-gray-990 sticky top-0 left-0 z-30 w-full" unauthorized />
 		<div class="flex w-full grow items-center justify-center p-4 md:p-0">

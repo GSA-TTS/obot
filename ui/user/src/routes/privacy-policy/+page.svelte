@@ -117,7 +117,7 @@
 	<title>Obot - Privacy Policy</title>
 </svelte:head>
 
-<div class="text-base-content relative flex h-dvh w-full flex-col">
+<div class="text-base-content relative flex h-app w-full flex-col">
 	<!-- Header with logo and navigation -->
 	<div class="colors-background flex h-16 w-full items-center p-5">
 		<div class="relative flex items-end">
