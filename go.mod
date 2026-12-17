@@ -5,8 +5,10 @@ go 1.27.4
 replace (
 	github.com/maximhq/bifrost/core => github.com/GSA-TTS/mcp-server-hub-bifrost/core v0.0.0-20261211162425-2876ed11563b
 	github.com/obot-platform/mmmcp => github.com/GSA-TTS/mcp-server-hub-mmmcp v0.0.0-20261208140958-1fbd1ffca4d4
+	github.com/obot-platform/nah => github.com/GSA-TTS/mcp-server-hub-nah v0.0.0-20261216195307-f27b0757d54d
 	github.com/obot-platform/obot/apiclient => ./apiclient
 	github.com/obot-platform/obot/logger => ./logger
+	github.com/rancher/remotedialer => github.com/mark-aronson/mcp-server-hub-remotedialer v0.0.0-20261216194658-c60070503e96
 )
 
 require (
