@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { browser } from '$app/env';
 	import { page } from '$app/state';
+	import AppShell from '$lib/components/AppShell.svelte';
 	import Notifications from '$lib/components/Notifications.svelte';
 	import ReLoginDialog from '$lib/components/ReLoginDialog.svelte';
 	import SuccessNotifications from '$lib/components/SuccessNotifications.svelte';
@@ -148,7 +149,9 @@
 	});
 </script>
 
-{@render children?.()}
+<AppShell>
+	{@render children?.()}
+</AppShell>
 
 <svelte:head>
 	<link rel="preconnect" href="https://fonts.googleapis.com" />

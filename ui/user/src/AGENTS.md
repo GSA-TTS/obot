@@ -93,6 +93,25 @@ For API interactions under test, override with `worker.use(http.get/post/delete(
 
 ## Commands
 
+### Authorized sandbox UI verification
+
+On 2026-12-17, the user explicitly authorized downloading a project-compatible
+Node 24 toolchain, pnpm 12.9.1, and Linux-compatible UI dependencies into
+`/scratch` to run the GSA footer verification. This is scoped to this work,
+not standing authorization for unrelated downloads or system-wide installs.
+
+- Keep toolchains, the pnpm store, temporary files, and the verification checkout
+  under `/scratch`; do not change global configuration or repository lockfiles.
+- Verify the Node archive against the official SHA-256 manifest and pnpm against
+  npm registry integrity metadata. Use TLS with certificate verification.
+- Install UI dependencies from the existing lockfile with `--frozen-lockfile`.
+- Run focused footer/root-layout/shared-layout browser tests with headless
+  Chromium, followed by lint, type checking, and build checks as resources allow.
+- The sandbox has approximately 3.8 GiB RAM and no swap. Run checks sequentially
+  with explicit timeouts; report resource failures rather than broadening scope
+  or silently retrying. Browser downloads needed for these tests may be stored
+  in `/scratch` as part of this authorized UI setup.
+
 From `ui/user/`:
 
 ```bash

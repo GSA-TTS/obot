@@ -360,7 +360,7 @@
 	<title>{m.auth_consent_page_title()}</title>
 </svelte:head>
 
-<div class="bg-base-200 dark:bg-base-100 flex min-h-screen items-center justify-center p-4">
+<div class="bg-base-200 dark:bg-base-100 flex min-h-app items-center justify-center p-4">
 	<main class="paper w-full max-w-lg overflow-hidden p-0">
 		<BetaLogo class="self-center mt-6" />
 		<h1 class="text-xl font-semibold text-center px-4">

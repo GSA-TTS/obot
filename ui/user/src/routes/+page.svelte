@@ -30,7 +30,7 @@
 {#if !loggedIn}
 	{@render unauthorizedContent()}
 {:else}
-	<div class="flex h-svh w-svw flex-col items-center justify-center">
+	<div class="flex h-app w-full flex-col items-center justify-center">
 		<div class="flex items-center justify-center gap-2">
 			<div class="animate-bounce">
 				<Logo />
@@ -41,7 +41,7 @@
 {/if}
 
 {#snippet unauthorizedContent()}
-	<div class="text-base-content relative flex h-dvh w-full flex-col">
+	<div class="text-base-content relative flex h-app w-full flex-col">
 		<main
 			class="dark:from-base-300 to-base-200 mx-auto flex h-full w-full flex-col items-center justify-center gap-18 bg-radial-[at_50%_50%] from-gray-50 pb-6 md:gap-24 md:pb-12 dark:to-black"
 		>

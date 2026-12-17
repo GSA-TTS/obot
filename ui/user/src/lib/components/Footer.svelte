@@ -3,15 +3,9 @@
 	import { resolve } from '$lib/url';
 </script>
 
-<footer class="flex w-full flex-col justify-between text-sm shadow-md">
+<!-- Legal-page details; the site-wide footer is rendered by AppShell. -->
+<div class="flex w-full flex-col justify-between text-sm shadow-md">
 	<div class="flex w-full flex-col items-center gap-3 px-5 py-4 md:flex-row">
-		<a href="https://www.acorn.io/">
-			<img
-				src="/user/images/acorn-mark/acorn-mark-teal.svg"
-				class="size-12"
-				alt="acorn labs logo"
-			/>
-		</a>
 		<div class="flex grow"></div>
 		<div class="mt-8 flex flex-col gap-2 md:mt-0">
 			<p class="self-center text-[11px] md:self-end">{m.footer_rights()}</p>
@@ -21,7 +15,7 @@
 			</div>
 		</div>
 	</div>
-</footer>
+</div>
 
 <style lang="postcss">
 	:global {

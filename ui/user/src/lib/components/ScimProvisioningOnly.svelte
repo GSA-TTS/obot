@@ -13,7 +13,7 @@ Okta and OneLogin require one, but the app is never used to sign in, so anyone w
 to Obot's own sign-in. Microsoft Entra needs none: it provisions through the enterprise app that Obot
 signs in with, and a separate provisioning app has no login URL to set. -->
 <div
-	class="text-base-content dark:from-base-300 to-base-200 flex h-dvh w-full flex-col items-center justify-center bg-radial-[at_50%_50%] from-gray-50 dark:to-black md:p-0 p-4"
+	class="text-base-content dark:from-base-300 to-base-200 flex min-h-app w-full flex-col items-center justify-center bg-radial-[at_50%_50%] from-gray-50 dark:to-black md:p-0 p-4"
 >
 	<div
 		class="dark:border-base-400 dark:bg-base-200 bg-base-100 flex w-full md:w-sm flex-col gap-4 rounded-xl border border-transparent p-6 shadow-sm"

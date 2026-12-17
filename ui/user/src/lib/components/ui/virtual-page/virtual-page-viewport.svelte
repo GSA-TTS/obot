@@ -291,7 +291,7 @@
 </script>
 
 <Render
-	class="bg-base-200 dark:bg-base-100 flex h-svh max-h-svh w-full overflow-hidden"
+	class="bg-base-200 dark:bg-base-100 flex h-app max-h-app w-full overflow-hidden"
 	as={as ?? 'div'}
 	{...restProps}
 	{@attach (node: HTMLElement) => {

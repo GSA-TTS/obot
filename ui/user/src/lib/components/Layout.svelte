@@ -532,14 +532,14 @@
 	});
 </script>
 
-<div class="flex min-h-dvh items-center">
+<div class="flex min-h-app items-center">
 	<div class="relative flex min-w-0 grow">
 		{#if leftSidebar}
 			{@render leftSidebar()}
 		{:else if layout.sidebarOpen && !hideSidebar}
 			<div
 				class={twMerge(
-					'bg-base-100 dark:bg-base-200 flex max-h-dvh w-full min-w-dvw shrink-0 flex-col md:w-1/6 md:max-w-xl md:min-w-80.5',
+					'bg-base-100 dark:bg-base-200 flex max-h-app w-full min-w-dvw shrink-0 flex-col md:w-1/6 md:max-w-xl md:min-w-80.5',
 					classes?.sidebarRoot
 				)}
 				transition:slide={{ axis: 'x' }}
@@ -560,7 +560,7 @@
 				<div
 					bind:this={sidebarScroll}
 					class={twMerge(
-						'text-md scrollbar-default-thin flex max-h-[calc(100vh-64px)] grow flex-col gap-8 overflow-y-auto pr-3 pl-2 font-medium',
+						'text-md scrollbar-default-thin flex max-h-[calc(var(--app-viewport-height,100dvh)-64px)] grow flex-col gap-8 overflow-y-auto pr-3 pl-2 font-medium',
 						classes?.sidebar
 					)}
 				>
@@ -596,7 +596,7 @@
 
 		<Render
 			class={twMerge(
-				'default-scrollbar-thin relative flex h-svh w-full min-w-0 grow flex-col overflow-y-auto',
+				'default-scrollbar-thin relative flex h-app w-full min-w-0 grow flex-col overflow-y-auto',
 				whiteBackground ? 'bg-base-100' : 'bg-base-200 dark:bg-base-100'
 			)}
 			component={main?.component}
@@ -727,7 +727,10 @@
 	</div>
 
 	{#if !layout.sidebarOpen && !hideSidebar && !leftSidebar && !responsive.isMobile}
-		<div class="fixed bottom-2 left-2 z-30" in:fade={{ delay: 300 }}>
+		<div
+			class="fixed bottom-[calc(100dvh-var(--app-viewport-height,100dvh)+0.5rem)] left-2 z-30"
+			in:fade={{ delay: 300 }}
+		>
 			<IconButton
 				onclick={() => (layout.sidebarOpen = true)}
 				tooltip={{ text: m.nav_open_sidebar() }}

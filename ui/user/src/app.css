@@ -7,6 +7,19 @@
 
 @custom-variant dark (&:is(.dark *));
 
+/* Reserve the measured common footer height without changing full-viewport overlays. */
+@utility h-app {
+	height: var(--app-viewport-height, 100dvh);
+}
+
+@utility min-h-app {
+	min-height: var(--app-viewport-height, 100dvh);
+}
+
+@utility max-h-app {
+	max-height: var(--app-viewport-height, 100dvh);
+}
+
 @theme {
 	--font-*: initial;
 	--font-sans: var(--theme-font-family);

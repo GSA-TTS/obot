@@ -29,7 +29,7 @@
 	)();
 </script>
 
-<div class="flex h-dvh w-full flex-col items-center justify-center gap-4">
+<div class="flex h-app w-full flex-col items-center justify-center gap-4">
 	<div class="flex items-end justify-end gap-8">
 		<div>
 			<Logo variant="error" class="h-[200px] w-[200px]" />
